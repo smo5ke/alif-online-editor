@@ -20,6 +20,8 @@ RUN cc -Wall -Wextra -Werror -O2 /tmp/sandbox.c -o /alif-sandbox
 FROM python:3.13-slim-trixie
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
+# Reap orphaned interpreter children after a canceled run.
+RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=build /jail /opt/jail-template
@@ -27,4 +29,5 @@ COPY --from=build /alif-sandbox /usr/local/bin/alif-sandbox
 COPY server.py test_server.py integration_test.py ./
 RUN python -m unittest -v test_server
 EXPOSE 10000
+ENTRYPOINT ["/usr/bin/tini", "-s", "--"]
 CMD ["python", "server.py"]

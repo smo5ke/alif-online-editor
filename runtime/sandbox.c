@@ -1,6 +1,8 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <grp.h>
+#include <signal.h>
+#include <sys/wait.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -40,7 +42,7 @@ static void restrict_syscalls(void) {
         BLOCK(__NR_clone), BLOCK(__NR_clone3),
         BLOCK(__NR_socket), BLOCK(__NR_socketpair), BLOCK(__NR_connect),
         BLOCK(__NR_bind), BLOCK(__NR_listen), BLOCK(__NR_accept), BLOCK(__NR_accept4),
-        BLOCK(__NR_ptrace), BLOCK(__NR_process_vm_readv), BLOCK(__NR_process_vm_writev),
+        BLOCK(__NR_prctl), BLOCK(__NR_ptrace), BLOCK(__NR_process_vm_readv), BLOCK(__NR_process_vm_writev),
         BLOCK(__NR_kill), BLOCK(__NR_tkill), BLOCK(__NR_tgkill),
         BLOCK(__NR_pidfd_open), BLOCK(__NR_pidfd_getfd), BLOCK(__NR_pidfd_send_signal),
         BLOCK(__NR_mount), BLOCK(__NR_umount2), BLOCK(__NR_pivot_root), BLOCK(__NR_chroot),
@@ -64,8 +66,24 @@ int main(int argc, char **argv) {
     if (argc != 2 || geteuid() != 0) { fputs("sandbox requires root and a jail path\n", stderr); return 125; }
     // The trusted server supplies the directory; user code never controls this argument.
     if (chroot(argv[1]) || chdir("/work")) die("chroot");
+    // Render permits setuid but may deny signals across UIDs. Keep a trusted
+    // same-UID wait process so the server can always cancel this job.
+    pid_t supervisor = getpid();
+    pid_t child = fork();
+    if (child < 0) die("fork supervisor");
+    if (child > 0) {
+        int status;
+        while (waitpid(child, &status, 0) < 0) {
+            if (errno != EINTR) die("waitpid");
+        }
+        return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+    }
     if (setgroups(0, NULL) || setgid(65534) || setuid(65534)) die("drop privileges");
     if (getuid() != 65534 || geteuid() != 65534) die("verify uid");
+    // Credential changes clear PDEATHSIG. Set it afterwards and close the
+    // race where cancellation happened before the signal was armed.
+    if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0) die("pdeathsig");
+    if (getppid() != supervisor) _exit(125);
     limit(RLIMIT_AS, 256UL*1024*1024);
     limit(RLIMIT_CPU, 8);
     limit(RLIMIT_FSIZE, 0);

@@ -15,7 +15,7 @@ jobs:
         run: docker build --tag alif-runtime:qa runtime
       - name: Launch and verify isolated runtime
         run: |
-          docker run -d --name alif-runtime-qa -p 127.0.0.1:10000:10000 alif-runtime:qa
+          docker run -d --cap-drop=KILL --name alif-runtime-qa -p 127.0.0.1:10000:10000 alif-runtime:qa
           for i in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:10000/health | grep -F 'Alif 5.4.0 ready'; then
               docker exec alif-runtime-qa python integration_test.py

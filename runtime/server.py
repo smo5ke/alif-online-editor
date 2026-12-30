@@ -153,6 +153,8 @@ class Run:
                 else:
                     if self.bytes > MAX_OUTPUT:
                         await self.emit("error", "\nتم تجاوز الحد الأقصى للمخرجات.\n")
+                    elif self.process.returncode == 137 and not self.stop_requested:
+                        await self.emit("error", "انتهى التنفيذ عند بلوغ حد الموارد.\n")
                     elif self.process.returncode:
                         await self.emit("error", f"\nتوقف التنفيذ (رمز {self.process.returncode}).\n")
             finally:
@@ -298,7 +300,7 @@ async def main():
     compiler = CompilerServer()
     async with serve(compiler.handler, "0.0.0.0", int(os.environ.get("PORT", "10000")),
                      create_connection=ProbeConnection, process_request=health, max_size=64 * 1024, max_queue=8,
-                     compression=None, ping_interval=20, ping_timeout=20):
+                     compression=None, close_timeout=1, ping_interval=20, ping_timeout=20):
         logging.info("Alif %s listening", VERSION)
         await asyncio.Future()
 
