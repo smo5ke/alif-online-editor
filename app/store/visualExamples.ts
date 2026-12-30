@@ -2711,7 +2711,7 @@ export const visualExamples: Record<string, VisualExample> = {
     nodes: [
       { id: 'start', type: 'dynamic', position: { x: 50, y: 50 }, data: { ...nodeDefinitions['أوامر/بداية البرنامج'], originalType: 'أوامر/بداية البرنامج' } },
       {
-        id: 'open1',
+        id: 'open2',
         type: 'dynamic',
         position: { x: 50, y: 200 },
         data: {
@@ -2719,70 +2719,28 @@ export const visualExamples: Record<string, VisualExample> = {
           originalType: 'ملفات/افتح',
           controls: [
             { id: 'var_name', type: 'text', label: 'متغير الملف', value: 'س' },
-            { id: 'path', type: 'text', label: 'المسار', value: 'تجربة.الف' },
-            { id: 'mode', type: 'select', label: 'الوضع', value: 'ك', options: ['ق', 'ك', 'ض', 'ج'] },
-          ]
-        }
-      },
-      { id: 'write1', type: 'dynamic', position: { x: 50, y: 350 }, data: { ...nodeDefinitions['ملفات/اكتب'], originalType: 'ملفات/اكتب' } },
-      {
-        id: 'read_f1',
-        type: 'dynamic',
-        position: { x: -300, y: 350 },
-        data: {
-          ...nodeDefinitions['متغيرات/قراءة'],
-          originalType: 'متغيرات/قراءة',
-          controls: [{ id: 'var_name', type: 'text', label: 'المتغير', value: 'س' }]
-        }
-      },
-      {
-        id: 't_hello',
-        type: 'dynamic',
-        position: { x: -300, y: 430 },
-        data: { ...nodeDefinitions['بيانات/نص'], originalType: 'بيانات/نص', controls: [{ id: 'value', type: 'text', label: 'النص', value: 'مجتمع ألف' }] }
-      },
-      { id: 'close1', type: 'dynamic', position: { x: 50, y: 500 }, data: { ...nodeDefinitions['ملفات/اغلق'], originalType: 'ملفات/اغلق' } },
-      {
-        id: 'read_f2',
-        type: 'dynamic',
-        position: { x: -300, y: 500 },
-        data: {
-          ...nodeDefinitions['متغيرات/قراءة'],
-          originalType: 'متغيرات/قراءة',
-          controls: [{ id: 'var_name', type: 'text', label: 'المتغير', value: 'س' }]
-        }
-      },
-      {
-        id: 'open2',
-        type: 'dynamic',
-        position: { x: 50, y: 650 },
-        data: {
-          ...nodeDefinitions['ملفات/افتح'],
-          originalType: 'ملفات/افتح',
-          controls: [
-            { id: 'var_name', type: 'text', label: 'متغير الملف', value: 'س' },
-            { id: 'path', type: 'text', label: 'المسار', value: 'تجربة.الف' },
+            { id: 'path', type: 'text', label: 'المسار', value: 'program.alif' },
             { id: 'mode', type: 'select', label: 'الوضع', value: 'ق', options: ['ق', 'ك', 'ض', 'ج'] },
           ]
         }
       },
-      { id: 'print1', type: 'dynamic', position: { x: 50, y: 800 }, data: { ...nodeDefinitions['أوامر/اطبع'], originalType: 'أوامر/اطبع' } },
-      { id: 'read1', type: 'dynamic', position: { x: -300, y: 800 }, data: { ...nodeDefinitions['ملفات/اقرا'], originalType: 'ملفات/اقرا' } },
+      { id: 'print1', type: 'dynamic', position: { x: 50, y: 350 }, data: { ...nodeDefinitions['أوامر/اطبع'], originalType: 'أوامر/اطبع' } },
+      { id: 'read1', type: 'dynamic', position: { x: -300, y: 350 }, data: { ...nodeDefinitions['ملفات/اقرا'], originalType: 'ملفات/اقرا' } },
       {
         id: 'read_f3',
         type: 'dynamic',
-        position: { x: -600, y: 800 },
+        position: { x: -600, y: 350 },
         data: {
           ...nodeDefinitions['متغيرات/قراءة'],
           originalType: 'متغيرات/قراءة',
           controls: [{ id: 'var_name', type: 'text', label: 'المتغير', value: 'س' }]
         }
       },
-      { id: 'close2', type: 'dynamic', position: { x: 50, y: 950 }, data: { ...nodeDefinitions['ملفات/اغلق'], originalType: 'ملفات/اغلق' } },
+      { id: 'close2', type: 'dynamic', position: { x: 50, y: 500 }, data: { ...nodeDefinitions['ملفات/اغلق'], originalType: 'ملفات/اغلق' } },
       {
         id: 'read_f4',
         type: 'dynamic',
-        position: { x: -300, y: 950 },
+        position: { x: -300, y: 500 },
         data: {
           ...nodeDefinitions['متغيرات/قراءة'],
           originalType: 'متغيرات/قراءة',
@@ -2791,13 +2749,7 @@ export const visualExamples: Record<string, VisualExample> = {
       }
     ],
     edges: [
-      { id: 'e1', type: 'deletable', source: 'start', target: 'open1', sourceHandle: 'seq_out', targetHandle: 'seq_in' },
-      { id: 'e2', type: 'deletable', source: 'open1', target: 'write1', sourceHandle: 'seq_out', targetHandle: 'seq_in' },
-      { id: 'e3', type: 'deletable', source: 'read_f1', target: 'write1', sourceHandle: 'val_out', targetHandle: 'file_in' },
-      { id: 'e4', type: 'deletable', source: 't_hello', target: 'write1', sourceHandle: 'val_out', targetHandle: 'text_in' },
-      { id: 'e5', type: 'deletable', source: 'write1', target: 'close1', sourceHandle: 'seq_out', targetHandle: 'seq_in' },
-      { id: 'e6', type: 'deletable', source: 'read_f2', target: 'close1', sourceHandle: 'val_out', targetHandle: 'file_in' },
-      { id: 'e7', type: 'deletable', source: 'close1', target: 'open2', sourceHandle: 'seq_out', targetHandle: 'seq_in' },
+      { id: 'e7', type: 'deletable', source: 'start', target: 'open2', sourceHandle: 'seq_out', targetHandle: 'seq_in' },
       { id: 'e8', type: 'deletable', source: 'open2', target: 'print1', sourceHandle: 'seq_out', targetHandle: 'seq_in' },
       { id: 'e9', type: 'deletable', source: 'read_f3', target: 'read1', sourceHandle: 'val_out', targetHandle: 'file_in' },
       { id: 'e10', type: 'deletable', source: 'read1', target: 'print1', sourceHandle: 'res_out', targetHandle: 'val_in' },

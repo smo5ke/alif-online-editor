@@ -1,5 +1,5 @@
 /**
- * Alif 5.3 Syntax Highlighter & Code Formatter Engine
+ * Alif 5.4.0 Syntax Highlighter & Code Formatter Engine
  * Optimized for Arabic code with RTL support, formatted strings, and high-contrast dark theme.
  */
 
@@ -141,7 +141,7 @@ function isBooleanOrNone(id: string): boolean {
 }
 
 /**
- * Smart Formatter for Alif 5.3 code:
+ * Smart Formatter for Alif 5.4.0 code:
  * - Fixes indentation based on colons (:)
  * - Cleans trailing whitespace
  * - Standardizes tab indents

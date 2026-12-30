@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-tajawal: var(--font-tajawal);
-  --font-noto-kufi: var(--font-noto-kufi);
+@theme static {
+  --font-tajawal: "Tajawal";
+  --font-noto-kufi: "Noto Kufi Arabic";
 }
 
 :root {

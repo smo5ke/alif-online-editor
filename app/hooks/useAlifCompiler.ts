@@ -35,7 +35,7 @@ function openAlifSocket() {
     socket.onopen = () => {
       isConnecting = false;
       useCompilerStore.getState().setRunState('ready');
-      useEditorStore.getState().appendTerminalOutput('--- تم الاتصال بمفسر ألف 5.3 بنجاح ---\n', 'text-green-500 font-bold');
+      useEditorStore.getState().appendTerminalOutput('--- تم الاتصال بمفسر ألف 5.4.0 بنجاح ---\n', 'text-green-500 font-bold');
     };
 
     socket.onmessage = (event) => {
@@ -60,7 +60,7 @@ function openAlifSocket() {
                const codeLines = state.lastRunCode.split('\n');
                if (lineNum > 0 && lineNum <= codeLines.length) {
                    const lineText = codeLines[lineNum - 1];
-                   const nodeMatch = lineText.match(/# @node:([a-zA-Z0-9-]+)/);
+                   const nodeMatch = lineText.match(/# @node:([a-zA-Z0-9_-]+)/);
                    if (nodeMatch) {
                        state.setErrorNode(nodeMatch[1]);
                    }
@@ -130,7 +130,9 @@ export function useAlifCompiler() {
     if (useCompilerStore.getState().runState === 'running') {
       isManualStop = true;
       setRunState('connecting');
-      globalWs.close(); // Kill server execution, then auto-reconnect
+      // Proxies can delay disconnects. Older servers still cancel on close.
+      globalWs.send(JSON.stringify({ type: 'stop' }));
+      globalWs.close();
       useEditorStore.getState().appendTerminalOutput('\n⚠️ تم إيقاف التنفيذ يدوياً.\n', 'text-amber-400 font-bold');
       return;
     }

@@ -8,7 +8,7 @@ import {
 
 describe('shareCode', () => {
   it('round-trips Arabic text with emoji', () => {
-    const original = 'اطبع("مرحباً بك في لغة ألف 5.3!")\nانطلاق 🚀!';
+    const original = 'اطبع("مرحباً بك في لغة ألف 5.4.0!")\nانطلاق 🚀!';
     expect(decodeSharedCode(encodeSharedCode(original))).toBe(original);
   });
 

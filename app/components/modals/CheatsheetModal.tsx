@@ -18,7 +18,7 @@ const CHEAT_DATA: CheatItem[] = [
     category: 'الطباعة والإدخال',
     title: 'طباعة نص على الشاشة',
     desc: 'دالة الطباعة الأساسية مع دعم فواصل ونهايات مخصصة.',
-    code: `اطبع("مرحباً بك في لغة ألف 5.3!")\nاطبع("سطر جديد", النهاية="\\n")`,
+    code: `اطبع("مرحباً بك في لغة ألف 5.4.0!")\nاطبع("سطر جديد", النهاية="\\n")`,
   },
   {
     id: 'format_str',
@@ -94,7 +94,7 @@ const CHEAT_DATA: CheatItem[] = [
     id: 'modules',
     category: 'المكتبات المدمجة',
     title: 'استيراد الوقت والرياضيات والعشوائي',
-    desc: 'استخدام دوال المكتبات المدمجة في ألف 5.3.',
+    desc: 'استخدام دوال المكتبات المدمجة في ألف 5.4.0.',
     code: `استورد الوقت\nاستورد الرياضيات\nاستورد العشوائي\n\nاطبع("القيمة المطلقة:", الرياضيات.قيمة_مطلقة(-16))\nاطبع("رقم عشوائي:", العشوائي.عشوائي())\nالوقت.غفوة(1)`,
   },
 ];
@@ -155,7 +155,7 @@ export default function CheatsheetModal({
               <BookOpen size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">مرجع لغة ألف 5.3 السريع</h2>
+              <h2 className="text-lg font-bold text-white">مرجع لغة ألف 5.4.0 السريع</h2>
               <p className="text-xs text-slate-400">أمثلة وتوثيق مباشر لجميع أوامر وقواعد اللغة</p>
             </div>
           </div>
@@ -259,7 +259,7 @@ export default function CheatsheetModal({
 
         {/* Footer */}
         <div className="px-6 py-3 border-t border-slate-700/60 bg-slate-800/40 flex items-center justify-between text-xs text-slate-400">
-          <span>توثيق لغة ألف 5.3 الرسمي • جميع الحقوق محفوظة لفرق تطوير ألف</span>
+          <span>توثيق لغة ألف 5.4.0 الرسمي • جميع الحقوق محفوظة لفرق تطوير ألف</span>
           <button
             onClick={onClose}
             className="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg transition-colors"

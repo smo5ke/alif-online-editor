@@ -368,7 +368,7 @@ export default function TextEditor() {
             }}
             spellCheck="false"
             wrap="off"
-            placeholder="اكتب شيفرة ألف 5.3 هنا..."
+            placeholder="اكتب شيفرة ألف 5.4.0 هنا..."
           />
         </div>
       </div>
@@ -396,7 +396,7 @@ export default function TextEditor() {
           <span>UTF-8</span>
           <span className="text-slate-600">•</span>
           <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
-            ألف 5.3
+            ألف 5.4.0
           </span>
         </div>
       </div>
