@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <grp.h>
 #include <signal.h>
+#include <poll.h>
 #include <sys/wait.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -63,25 +64,37 @@ static void restrict_syscalls(void) {
     if (prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program)) die("seccomp");
 }
 int main(int argc, char **argv) {
-    if (argc != 2 || geteuid() != 0) { fputs("sandbox requires root and a jail path\n", stderr); return 125; }
+    if (argc != 3 || geteuid() != 0) { fputs("sandbox requires root and a jail path\n", stderr); return 125; }
     // The trusted server supplies the directory; user code never controls this argument.
     if (chroot(argv[1]) || chdir("/work")) die("chroot");
-    // Render permits setuid but may deny signals across UIDs. Keep a trusted
-    // same-UID wait process so the server can always cancel this job.
+    int control = atoi(argv[2]);
+    if (control < 3) _exit(125);
+    if (setgroups(0, NULL) || setgid(65534) || setuid(65534)) die("drop privileges");
+    if (getuid() != 65534 || geteuid() != 65534) die("verify uid");
+    // Render doesn't grant CAP_KILL. A trusted supervisor shares the
+    // interpreter UID and watches a private pipe owned by the server.
     pid_t supervisor = getpid();
     pid_t child = fork();
     if (child < 0) die("fork supervisor");
     if (child > 0) {
+        struct pollfd cancel = {.fd = control, .events = POLLIN};
         int status;
-        while (waitpid(child, &status, 0) < 0) {
-            if (errno != EINTR) die("waitpid");
+        for (;;) {
+            pid_t result = waitpid(child, &status, WNOHANG);
+            if (result == child) break;
+            if (result < 0 && errno != EINTR) die("waitpid");
+            if (poll(&cancel, 1, 25) > 0) {
+                if (kill(child, SIGKILL) && errno != ESRCH) die("cancel");
+                while (waitpid(child, &status, 0) < 0) {
+                    if (errno != EINTR) die("waitpid");
+                }
+                break;
+            }
         }
         return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
     }
-    if (setgroups(0, NULL) || setgid(65534) || setuid(65534)) die("drop privileges");
-    if (getuid() != 65534 || geteuid() != 65534) die("verify uid");
-    // Credential changes clear PDEATHSIG. Set it afterwards and close the
-    // race where cancellation happened before the signal was armed.
+    close(control);
+    // Also stop if the supervisor itself exits unexpectedly.
     if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0) die("pdeathsig");
     if (getppid() != supervisor) _exit(125);
     limit(RLIMIT_AS, 256UL*1024*1024);

@@ -83,10 +83,14 @@ class Run:
         self.master = None
         self.bytes = 0
         self.stop_requested = False
+        self.control = None
 
     def stop(self):
         self.stop_requested = True
-        if self.process and self.process.returncode is None:
+        if self.control is not None:
+            os.close(self.control)
+            self.control = None
+        elif self.command_factory is not prepare_jail and self.process and self.process.returncode is None:
             try:
                 self.process.kill()
             except ProcessLookupError:
@@ -106,14 +110,18 @@ class Run:
 
     async def run(self):
         with tempfile.TemporaryDirectory(prefix="alif-job-") as folder:
-            slave = None
+            slave = control_read = None
             tasks = []
             try:
                 if self.stop_requested:
                     return
                 command = self.command_factory(Path(folder), self.code)
                 self.master, slave = open_terminal()
+                if self.command_factory is prepare_jail:
+                    control_read, self.control = os.pipe()
+                    command.append(str(control_read))
                 self.process = await asyncio.create_subprocess_exec(
+                    pass_fds=() if control_read is None else (control_read,),
                     *command, stdin=asyncio.subprocess.PIPE, stdout=slave, stderr=asyncio.subprocess.PIPE,
                     start_new_session=True, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
                 )
@@ -153,7 +161,9 @@ class Run:
                 else:
                     if self.bytes > MAX_OUTPUT:
                         await self.emit("error", "\nتم تجاوز الحد الأقصى للمخرجات.\n")
-                    elif self.process.returncode == 137 and not self.stop_requested:
+                    elif self.stop_requested:
+                        return
+                    elif self.process.returncode == 137:
                         await self.emit("error", "انتهى التنفيذ عند بلوغ حد الموارد.\n")
                     elif self.process.returncode:
                         await self.emit("error", f"\nتوقف التنفيذ (رمز {self.process.returncode}).\n")
@@ -168,6 +178,8 @@ class Run:
                         task.cancel()
                 if tasks:
                     await asyncio.gather(*tasks, return_exceptions=True)
+                if control_read is not None:
+                    os.close(control_read)
                 if slave is not None:
                     os.close(slave)
                 if self.master is not None:
@@ -231,8 +243,12 @@ class CompilerServer:
                     current = Run(self.command_factory, code, emit)
                     self.running += 1
                     active_task = asyncio.create_task(execute(current))
+                elif message.get("type") == "stop" and current:
+                    current.stop()
                 elif message.get("type") == "input" and current:
                     await current.input(message.get("text"))
+        except ConnectionClosed:
+            pass
         finally:
             if current:
                 current.stop()

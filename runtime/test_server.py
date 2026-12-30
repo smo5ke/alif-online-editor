@@ -91,6 +91,15 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(.02)
         self.assertEqual(self.compiler.running, 0)
 
+    async def test_stop(self):
+        async with connect(self.url) as ws:
+            await ws.send(json.dumps({"type": "run", "code": "print('ready'); input()"}))
+            await self.receive_until(ws, lambda m: "ready" in m.get("text", ""))
+            await ws.send(json.dumps({"type": "stop"}))
+            messages = await self.receive_until(ws, lambda m: m["type"] == "done")
+            self.assertFalse(any(m["type"] == "error" for m in messages))
+            self.assertEqual(self.compiler.running, 0)
+
     async def test_timeout(self):
         async with connect(self.url) as ws:
             with patch("server.WALL_SECONDS", .15):
