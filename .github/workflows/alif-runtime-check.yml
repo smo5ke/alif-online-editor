@@ -1,0 +1,27 @@
+name: Alif runtime Docker QA
+on:
+  push:
+    branches: [alif-5.4-runtime]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docker-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build official Linux Alif 5.4.0
+        run: docker build --tag alif-runtime:qa runtime
+      - name: Launch and verify isolated runtime
+        run: |
+          docker run -d --name alif-runtime-qa -p 127.0.0.1:10000:10000 alif-runtime:qa
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:10000/health | grep -F 'Alif 5.4.0 ready'; then exit 0; fi
+            sleep 2
+          done
+          docker logs alif-runtime-qa
+          exit 1
+      - name: Print service logs
+        if: always()
+        run: docker logs alif-runtime-qa || true
