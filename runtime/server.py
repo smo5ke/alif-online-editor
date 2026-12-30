@@ -8,9 +8,8 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
-import termios
 from http import HTTPStatus
-from websockets.asyncio.server import serve
+from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
 VERSION = "5.4.0"
@@ -43,6 +42,7 @@ def prepare_jail(root, code):
 
 
 def open_terminal():
+    import termios
     master, slave = os.openpty()
     attrs = termios.tcgetattr(slave)
     attrs[1] &= ~termios.OPOST
@@ -238,12 +238,42 @@ class CompilerServer:
                 await asyncio.gather(active_task, return_exceptions=True)
 
 
+class ProbeConnection(ServerConnection):
+    """Allow Render HEAD probes through the GET-only websockets HTTP parser."""
+    _prefix = b""
+    head_only = False
+
+    def data_received(self, data):
+        if self._prefix is not None:
+            data = self._prefix + data
+            if len(data) < 5 and b"HEAD ".startswith(data):
+                self._prefix = data
+                return
+            self._prefix = None
+            if data.startswith(b"HEAD "):
+                self.head_only = True
+                data = b"GET " + data[5:]
+        super().data_received(data)
+
+
 def health(connection, request):
-    if request.path == "/health":
-        return connection.respond(HTTPStatus.OK, f"Alif {VERSION} ready\n")
-    if request.path == "/" and request.headers.get("Upgrade", "").lower() != "websocket":
-        return connection.respond(HTTPStatus.OK, f"Alif {VERSION} WebSocket runtime\n")
+    if connection.head_only:
+        # Never upgrade HEAD. Keep GET's Content-Length without sending a body.
+        if request.path not in ("/", "/health"):
+            return connection.respond(HTTPStatus.NOT_FOUND, "")
+        response = connection.respond(HTTPStatus.OK, health_text(request.path))
+        response.body = b""
+        return response
+    if request.path == "/health" or (
+        request.path == "/" and request.headers.get("Upgrade", "").lower() != "websocket"
+    ):
+        return connection.respond(HTTPStatus.OK, health_text(request.path))
     return None
+
+
+def health_text(path):
+    suffix = "ready" if path == "/health" else "WebSocket runtime"
+    return f"Alif {VERSION} {suffix}\n"
 
 
 async def startup_test():
@@ -267,7 +297,7 @@ async def main():
     await startup_test()
     compiler = CompilerServer()
     async with serve(compiler.handler, "0.0.0.0", int(os.environ.get("PORT", "10000")),
-                     process_request=health, max_size=64 * 1024, max_queue=8,
+                     create_connection=ProbeConnection, process_request=health, max_size=64 * 1024, max_queue=8,
                      compression=None, ping_interval=20, ping_timeout=20):
         logging.info("Alif %s listening", VERSION)
         await asyncio.Future()

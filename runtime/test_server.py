@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from websockets.asyncio.server import serve
 from websockets.asyncio.client import connect
-from server import CompilerServer, health
+from server import CompilerServer, ProbeConnection, health
 
 
 def fake_runtime(root: Path, code: str):
@@ -18,7 +18,7 @@ def fake_runtime(root: Path, code: str):
 class ProtocolTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.compiler = CompilerServer(fake_runtime)
-        self.server = await serve(self.compiler.handler, "127.0.0.1", 0, process_request=health)
+        self.server = await serve(self.compiler.handler, "127.0.0.1", 0, create_connection=ProbeConnection, process_request=health)
         self.url = f"ws://127.0.0.1:{self.server.sockets[0].getsockname()[1]}"
 
     async def asyncTearDown(self):
@@ -33,6 +33,26 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             messages.append(message)
             if predicate(message):
                 return messages
+
+    async def test_render_probes(self):
+        port = self.server.sockets[0].getsockname()[1]
+        for path in ("/", "/health"):
+            for method in ("HEAD", "GET"):
+                reader, writer = await asyncio.open_connection("127.0.0.1", port)
+                try:
+                    writer.write(method[:2].encode())
+                    await writer.drain()
+                    await asyncio.sleep(0)
+                    writer.write(f"{method[2:]} {path} HTTP/1.1\r\nHost: localhost\r\n\r\n".encode())
+                    headers, body = (await asyncio.wait_for(reader.read(), 5)).split(b"\r\n\r\n", 1)
+                    self.assertTrue(headers.startswith(b"HTTP/1.1 200"))
+                    if method == "HEAD":
+                        self.assertEqual(body, b"")
+                    else:
+                        self.assertIn(b"Alif 5.4.0", body)
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
 
     async def test_interactive_utf8(self):
         async with connect(self.url) as ws:
