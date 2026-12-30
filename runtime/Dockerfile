@@ -24,7 +24,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=build /jail /opt/jail-template
 COPY --from=build /alif-sandbox /usr/local/bin/alif-sandbox
-COPY server.py test_server.py ./
+COPY server.py test_server.py integration_test.py ./
 RUN python -m unittest -v test_server
 EXPOSE 10000
 CMD ["python", "server.py"]

@@ -93,14 +93,15 @@ class Run:
                 pass
 
     async def input(self, text):
-        if self.master is None or not self.process or self.process.returncode is not None:
+        if not self.process or not self.process.stdin or self.process.returncode is not None:
             return
         if not isinstance(text, str) or len(text.encode("utf-8", "replace")) > MAX_INPUT or any(c in text for c in "\r\n\x00"):
             await self.emit("error", "مدخل غير صالح أو طويل جدًا.\n")
             return
         try:
-            os.write(self.master, (text + "\n").encode("utf-8", "replace"))
-        except (BlockingIOError, OSError):
+            self.process.stdin.write((text + "\n").encode("utf-8", "replace"))
+            await asyncio.wait_for(self.process.stdin.drain(), 1)
+        except (asyncio.TimeoutError, OSError):
             await self.emit("error", "تعذر إرسال الإدخال.\n")
 
     async def run(self):
@@ -113,7 +114,7 @@ class Run:
                 command = self.command_factory(Path(folder), self.code)
                 self.master, slave = open_terminal()
                 self.process = await asyncio.create_subprocess_exec(
-                    *command, stdin=slave, stdout=slave, stderr=asyncio.subprocess.PIPE,
+                    *command, stdin=asyncio.subprocess.PIPE, stdout=slave, stderr=asyncio.subprocess.PIPE,
                     start_new_session=True, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
                 )
                 os.close(slave)
@@ -157,6 +158,8 @@ class Run:
             finally:
                 self.stop()
                 if self.process:
+                    if self.process.stdin:
+                        self.process.stdin.close()
                     await self.process.wait()
                 for task in tasks:
                     if not task.done():
